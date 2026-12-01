@@ -1,0 +1,7 @@
+/* Menu bar */
+"menubar.status.items" = "ClipDock — %d saved items";
+"menubar.quit" = "Quit ClipDock";
+"panel.search.placeholder" = "Search clipboard history…";
+"panel.empty.title" = "Your clipboard history is empty";
+"onboarding.welcome.title" = "Copy once, paste anything.";
+"privacy.local.title" = "Your clips stay strictly on this Mac.";
