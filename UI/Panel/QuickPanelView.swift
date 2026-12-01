@@ -356,7 +356,7 @@ public struct QuickPanelView: View {
         }
     }
 
-    /// Group header shown when the bucket (Pinned / Today / Yesterday / This week / Earlier) changes; hidden while searching.
+    /// Group header shown when the bucket (Today / Yesterday / This week / Earlier) changes; hidden while searching.
     private func sectionHeader(at idx: Int) -> String? {
         guard controller.searchText.isEmpty else { return nil }
         let bucket = bucketName(controller.items[idx])
@@ -365,7 +365,6 @@ public struct QuickPanelView: View {
     }
 
     private func bucketName(_ item: ClipItem) -> String {
-        if item.isPinned { return "Pinned" }
         let cal = Calendar.current
         if cal.isDateInToday(item.lastUsedAt) { return "Today" }
         if cal.isDateInYesterday(item.lastUsedAt) { return "Yesterday" }
@@ -422,7 +421,7 @@ public struct QuickPanelView: View {
                 }
                 .buttonStyle(.plain)
             } else if controller.activeTab == .history {
-                Text("\(controller.items.count) clips")
+                Text(controller.items.count == 1 ? "1 clip" : "\(controller.items.count) clips")
                     .font(Theme.Typography.metadata)
                     .foregroundStyle(Theme.textSecondary)
             }

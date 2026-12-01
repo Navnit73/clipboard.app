@@ -28,22 +28,50 @@ public struct TypeTagBadge: View {
 
 @MainActor
 enum AppIconCache {
-    private static var cache: [String: NSImage] = [:]
+    // Double optional: a cached `nil` remembers apps that are no longer installed.
+    private static var cache: [String: NSImage?] = [:]
 
     static func icon(for bundleID: String?) -> NSImage? {
         guard let bundleID else { return nil }
         if let hit = cache[bundleID] { return hit }
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
-        let img = NSWorkspace.shared.icon(forFile: url.path)
-        img.size = NSSize(width: 32, height: 32)
-        cache[bundleID] = img
+        var img: NSImage?
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+            img = NSWorkspace.shared.icon(forFile: url.path)
+            img?.size = NSSize(width: 32, height: 32)
+        }
+        cache[bundleID] = .some(img)
         return img
     }
 }
 
-enum ClipFormat {
+/// Decodes a downscaled thumbnail once per file so redraws (hover, scroll) never re-read full-size images from disk.
+@MainActor
+enum ThumbnailCache {
+    private static let cache: NSCache<NSURL, NSImage> = {
+        let c = NSCache<NSURL, NSImage>()
+        c.countLimit = 300
+        return c
+    }()
+
+    static func image(at url: URL) -> NSImage? {
+        if let hit = cache.object(forKey: url as NSURL) { return hit }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 360,
+        ]
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
+        else { return nil }
+        let img = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+        cache.setObject(img, forKey: url as NSURL)
+        return img
+    }
+}
+
+public enum ClipFormat {
     /// Compact age ("now", "5m", "3h", "Yesterday", "4d") instead of the verbose relative style.
-    static func shortAge(_ date: Date, now: Date = Date()) -> String {
+    public static func shortAge(_ date: Date, now: Date = Date()) -> String {
         let s = Int(now.timeIntervalSince(date))
         if s < 60 { return "now" }
         if s < 3600 { return "\(s / 60)m" }
@@ -53,7 +81,7 @@ enum ClipFormat {
     }
 
     /// Files are stored as newline-joined paths; show the file name (plus a count) instead of the full path.
-    static func title(for item: ClipItem) -> String {
+    public static func title(for item: ClipItem) -> String {
         if let custom = item.customTitle, !custom.isEmpty { return custom }
         guard item.type == .file, let text = item.contentText else { return item.preview }
         let paths = text.components(separatedBy: .newlines).filter { !$0.isEmpty }
@@ -176,6 +204,8 @@ public struct ClipRowView: View {
         .onHover { hovering = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilitySummary)
+        .accessibilityAction(named: item.isPinned ? "Unpin" : "Pin") { onPin?() }
+        .accessibilityAction(named: "Delete") { onDelete?() }
     }
 
     @ViewBuilder
@@ -185,7 +215,8 @@ public struct ClipRowView: View {
                 if let onPin {
                     rowButton(item.isPinned ? "pin.slash" : "pin", help: item.isPinned ? "Unpin" : "Pin", action: onPin)
                 }
-                if let onDelete {
+                // Delete shows only under the pointer so a stray click on the selected row can't remove a clip.
+                if let onDelete, hovering {
                     rowButton("trash", help: "Delete", action: onDelete)
                 }
             }
@@ -224,6 +255,8 @@ public struct ClipRowView: View {
         .accessibilityLabel(help)
     }
 
+    private var thumbnail: NSImage? { attachmentURL.flatMap(ThumbnailCache.image(at:)) }
+
     /// 34pt rounded tile: image thumbnail, colour swatch, or the source app's icon with a type glyph fallback.
     @ViewBuilder
     private var leadingTile: some View {
@@ -234,8 +267,8 @@ public struct ClipRowView: View {
                 let parsed = item.contentText.flatMap(ParsedColor.parse)
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(parsed.map { Color(.sRGB, red: $0.red, green: $0.green, blue: $0.blue, opacity: $0.alpha) } ?? Theme.accent)
-            case .image where attachmentURL.flatMap({ NSImage(contentsOf: $0) }) != nil:
-                if let attachmentURL, let img = NSImage(contentsOf: attachmentURL) {
+            case .image where thumbnail != nil:
+                if let img = thumbnail {
                     Image(nsImage: img).resizable().scaledToFill()
                 }
             case .link where favicon != nil:
@@ -361,7 +394,7 @@ public struct ClipCardView: View {
     private var cardBody: some View {
         switch item.type {
         case .image:
-            if let attachmentURL, let nsImage = NSImage(contentsOf: attachmentURL) {
+            if let attachmentURL, let nsImage = ThumbnailCache.image(at: attachmentURL) {
                 Image(nsImage: nsImage)
                     .resizable()
                     .scaledToFit()
