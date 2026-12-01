@@ -156,7 +156,7 @@ public struct ClipRowView: View {
                         }
                         Text(item.sourceContext ?? item.sourceAppName ?? "")
                             .font(Theme.Typography.metadata)
-                            .foregroundStyle(Theme.textTertiary)
+                            .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                     }
                 }
@@ -170,7 +170,7 @@ public struct ClipRowView: View {
         .frame(minHeight: compact ? Theme.Layout.compactRowHeight : 52)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isSelected ? Theme.accent.opacity(0.18) : (hovering ? Color.primary.opacity(0.06) : Color.clear))
+                .fill(isSelected ? Theme.accent.opacity(0.18) : (hovering ? Color.primary.opacity(0.05) : Color.clear))
         )
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
@@ -200,11 +200,11 @@ public struct ClipRowView: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(ClipFormat.shortAge(item.lastUsedAt))
                         .font(.system(size: 10))
-                        .foregroundStyle(Theme.textTertiary)
+                        .foregroundStyle(Theme.textSecondary)
                     if index < 9 {
                         Text("⌘\(index + 1)")
                             .font(.system(size: 10, weight: .medium, design: .rounded))
-                            .foregroundStyle(Theme.textTertiary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
@@ -308,7 +308,7 @@ public struct ClipCardView: View {
                 if index < 9 {
                     Text("⌘\(index + 1)")
                         .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(Theme.textTertiary)
+                        .foregroundStyle(Theme.textSecondary)
                 }
             }
 
@@ -339,7 +339,7 @@ public struct ClipCardView: View {
                 Spacer()
                 Text(ClipFormat.shortAge(item.lastUsedAt))
                     .font(Theme.Typography.metadata)
-                    .foregroundStyle(Theme.textTertiary)
+                    .foregroundStyle(Theme.textSecondary)
             }
         }
         .padding(Theme.Spacing.sm)

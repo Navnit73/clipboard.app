@@ -37,7 +37,8 @@ public struct QuickPanelView: View {
             Divider().opacity(0.4)
             footerHintsBar
         }
-        .background(VisualEffectBackground())
+        // Blur for depth plus a mostly opaque surface tint so text keeps AA contrast over any wallpaper in Light mode.
+        .background(VisualEffectBackground().overlay(Theme.surface.opacity(0.86)))
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
@@ -61,7 +62,7 @@ public struct QuickPanelView: View {
     private var headerBar: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(Theme.textTertiary)
+                .foregroundStyle(Theme.textSecondary)
                 .font(.system(size: 16, weight: .medium))
 
             TextField("Search clipboard history", text: $controller.searchText)
@@ -76,7 +77,7 @@ public struct QuickPanelView: View {
                     controller.searchText = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Theme.textTertiary)
+                        .foregroundStyle(Theme.textSecondary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
@@ -309,7 +310,7 @@ public struct QuickPanelView: View {
                                 Text(header.uppercased())
                                     .font(.system(size: 10, weight: .semibold))
                                     .tracking(0.6)
-                                    .foregroundStyle(Theme.textTertiary)
+                                    .foregroundStyle(Theme.textSecondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, 10)
                                     .padding(.top, idx == 0 ? 2 : 10)
@@ -376,7 +377,7 @@ public struct QuickPanelView: View {
         VStack(spacing: Theme.Spacing.xs) {
             Image(systemName: controller.hasActiveFilters ? "line.3.horizontal.decrease.circle" : "doc.on.clipboard")
                 .font(.system(size: 30))
-                .foregroundStyle(Theme.textTertiary)
+                .foregroundStyle(Theme.textSecondary)
             Text(controller.hasActiveFilters ? "No matching clips" : "Your clipboard history is empty")
                 .font(Theme.Typography.title)
                 .foregroundStyle(Theme.textPrimary)
@@ -423,7 +424,7 @@ public struct QuickPanelView: View {
             } else if controller.activeTab == .history {
                 Text("\(controller.items.count) clips")
                     .font(Theme.Typography.metadata)
-                    .foregroundStyle(Theme.textTertiary)
+                    .foregroundStyle(Theme.textSecondary)
             }
         }
         .padding(.horizontal, 16)
@@ -440,7 +441,7 @@ public struct QuickPanelView: View {
                 .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
             Text(label)
                 .font(.system(size: 10.5))
-                .foregroundStyle(Theme.textTertiary)
+                .foregroundStyle(Theme.textSecondary)
         }
     }
 
